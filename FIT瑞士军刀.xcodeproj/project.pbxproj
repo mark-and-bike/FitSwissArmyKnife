@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A0E0E8192F1CB2E4007727D2 /* FITSwiftSDK in Frameworks */ = {isa = PBXBuildFile; productRef = A0E0E8182F1CB2E4007727D2 /* FITSwiftSDK */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		A0E0E8072F1CAC1C007727D2 /* FIT瑞士军刀.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FIT瑞士军刀.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A0E0E8192F1CB2E4007727D2 /* FITSwiftSDK in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +70,7 @@
 			);
 			name = "FIT瑞士军刀";
 			packageProductDependencies = (
+				A0E0E8182F1CB2E4007727D2 /* FITSwiftSDK */,
 			);
 			productName = "FIT瑞士军刀";
 			productReference = A0E0E8072F1CAC1C007727D2 /* FIT瑞士军刀.app */;
@@ -94,6 +100,9 @@
 			);
 			mainGroup = A0E0E7FE2F1CAC1C007727D2;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A0E0E8172F1CB2E4007727D2 /* XCRemoteSwiftPackageReference "fit-swift-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A0E0E8082F1CAC1C007727D2 /* Products */;
 			projectDirPath = "";
@@ -255,7 +264,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = SJ99PZF4SL;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "FIT瑞士军刀-Info.plist";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -287,7 +297,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = SJ99PZF4SL;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "FIT瑞士军刀-Info.plist";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -332,6 +343,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A0E0E8172F1CB2E4007727D2 /* XCRemoteSwiftPackageReference "fit-swift-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/garmin/fit-swift-sdk.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 21.192.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A0E0E8182F1CB2E4007727D2 /* FITSwiftSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0E0E8172F1CB2E4007727D2 /* XCRemoteSwiftPackageReference "fit-swift-sdk" */;
+			productName = FITSwiftSDK;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A0E0E7FF2F1CAC1C007727D2 /* Project object */;
 }
