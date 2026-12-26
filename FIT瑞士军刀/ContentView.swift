@@ -10,44 +10,39 @@ import UniformTypeIdentifiers
 import Charts
 import Combine
 
-struct WorkoutPoint: Identifiable {
-    let id = UUID()
-    let timestamp: Date
-    let power: Double?
-    let speedKmh: Double?
-    let rawSpeedMps: Double?
-    let heartRate: Double?
-    let altitude: Double?
-    let grade: Double?
-    let distanceMeters: Double?
-}
-
-struct WorkoutSession {
-    let fileName: String
-    let startTime: Date
-    let endTime: Date
-    let points: [WorkoutPoint]
-
-    var duration: TimeInterval {
-        endTime.timeIntervalSince(startTime)
-    }
-}
-
 enum WorkoutMetric: String, CaseIterable, Identifiable {
     case power = "功率"
     case speed = "速度"
     case heartRate = "心率"
     case altitude = "海拔"
     case grade = "坡度"
+    case cadence = "踏频"
+    case distance = "里程"
+    case temperature = "温度"
+
+    var unit: String {
+        switch self {
+        case .power: return "W"
+        case .speed: return "km/h"
+        case .heartRate: return "bpm"
+        case .altitude: return "m"
+        case .grade: return "%"
+        case .cadence: return "rpm"
+        case .distance: return "km"
+        case .temperature: return "°C"
+        }
+    }
 
     var id: String { rawValue }
 }
 
 struct ContentView: View {
     @State private var isImporterPresented = false
-    @State private var isExporterPresented = false
+    @State private var isExporting = false
+    @State private var isImporting = false
 
-    @State private var rawFitData: Data?
+    @State private var counts: [WorkoutMetric: Int] = [:]
+    @State private var positionCount = 0
     @State private var session: WorkoutSession?
     @State private var parseError: String?
 
@@ -74,7 +69,7 @@ struct ContentView: View {
 
                     if let session {
                         overviewSection(for: session)
-                        metricPicker
+                        if !counts.isEmpty { metricPicker }
                         chartSection(for: session)
                         timelineSection(for: session)
                         trimSection(for: session)
@@ -94,6 +89,14 @@ struct ContentView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     importButton
                 }
+            }
+        }
+        .disabled(isExporting || isImporting)
+        .overlay {
+            if isExporting || isImporting {
+                ProgressView(isExporting ? "正在生成 FIT 文件…" : "正在解析 FIT 文件…")
+                    .padding()
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             }
         }
         .onReceive(playbackTimer) { _ in
@@ -131,11 +134,11 @@ struct ContentView: View {
 
     private var metricPicker: some View {
         Picker("指标", selection: $selectedMetric) {
-            ForEach(WorkoutMetric.allCases) { metric in
-                Text(metric.rawValue).tag(metric)
+            ForEach(WorkoutMetric.allCases.filter { counts[$0] != nil }) { metric in
+                Text("\(metric.rawValue) (\(metric.unit))").tag(metric)
             }
         }
-        .pickerStyle(.segmented)
+        .pickerStyle(.menu)
     }
 
     private var fileSection: some View {
@@ -167,6 +170,11 @@ struct ContentView: View {
             Text("📊 运动数据概览")
                 .font(.headline)
 
+            Text("GPS 坐标：\(positionCount) / \(session.points.count) 条")
+            if session.skippedRecords > 0 {
+                Text("已跳过 \(session.skippedRecords) 条无有效时间戳的记录。")
+                    .foregroundStyle(.secondary)
+            }
             Text("开始时间：\(format(date: session.startTime))")
             Text("结束时间：\(format(date: session.endTime))")
             Text("运动时长：\(format(duration: session.duration))")
@@ -178,16 +186,23 @@ struct ContentView: View {
             Text("📈 时间线图表")
                 .font(.headline)
 
-            if session.points.isEmpty {
-                Text("当前文件中没有可用的数据点。")
+            if counts.isEmpty {
+                Text("文件中没有可绘制的指标，仍可查看记录数量和裁剪数据。")
                     .foregroundStyle(.secondary)
             } else {
+                Text("\(selectedMetric.rawValue)（\(selectedMetric.unit)） · \(counts[selectedMetric] ?? 0) / \(session.points.count) 条有效读数")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 Chart(session.points) { point in
                     if let value = value(for: selectedMetric, in: point) {
-                        LineMark(
-                            x: .value("时间", point.timestamp),
-                            y: .value(selectedMetric.rawValue, value)
-                        )
+                        if counts[selectedMetric] == 1 {
+                            PointMark(x: .value("时间", point.timestamp), y: .value(selectedMetric.rawValue, value))
+                        } else {
+                            LineMark(
+                                x: .value("时间", point.timestamp),
+                                y: .value(selectedMetric.rawValue, value)
+                            )
+                        }
                     }
                 }
                 .frame(height: 220)
@@ -235,6 +250,15 @@ struct ContentView: View {
                     }
                     if let hr = selectedPoint.heartRate {
                         Text("心率：\(Int(hr)) bpm")
+                    }
+                    if let cadence = selectedPoint.cadence {
+                        Text("踏频：\(Int(cadence)) rpm")
+                    }
+                    if let distance = selectedPoint.distanceMeters {
+                        Text("里程：\(String(format: "%.2f", distance / 1000)) km")
+                    }
+                    if let temp = selectedPoint.temperature {
+                        Text("温度：\(Int(temp)) °C")
                     }
                     if let altitude = selectedPoint.altitude {
                         Text("海拔：\(Int(altitude)) m")
@@ -311,6 +335,13 @@ struct ContentView: View {
                 .font(.headline)
 
             if let trimmed = trimmedSession(from: session) {
+                if trimmed.points.contains(where: \.hasPosition) {
+                    Text("导出文件将包含所选区间内的 GPS 轨迹及原设备信息。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text("此区间没有 GPS 轨迹，部分平台可能无法显示路线。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 if let exportURL {
                     ShareLink(item: exportURL) {
                         Label("分享/导出 FIT 文件", systemImage: "square.and.arrow.up")
@@ -339,7 +370,10 @@ struct ContentView: View {
     }
 
     private func loadFitFile(from url: URL) {
+        isImporting = true
+        isPlaying = false
         Task {
+            defer { isImporting = false }
             // 对于文件应用/邮件/AirDrop 导入的外部文件，需要申请沙盒安全作用域权限
             let securityGranted = url.startAccessingSecurityScopedResource()
             defer {
@@ -349,8 +383,7 @@ struct ContentView: View {
             }
             
             do {
-                let data = try Data(contentsOf: url, options: .mappedIfSafe)
-                rawFitData = data
+                let data = try Data(contentsOf: url)
                 parseError = nil
                 exportURL = nil
                 exportError = nil
@@ -358,6 +391,14 @@ struct ContentView: View {
                 do {
                     let parsedSession = try await FitParser.shared.parse(data: data, fileName: url.lastPathComponent)
                     await MainActor.run {
+                        let points = parsedSession.points
+                        positionCount = points.count(where: \.hasPosition)
+                        counts = [:]
+                        for metric in WorkoutMetric.allCases {
+                            let count = points.count { value(for: metric, in: $0) != nil }
+                            if count > 0 { counts[metric] = count }
+                        }
+                        selectedMetric = WorkoutMetric.allCases.first { counts[$0] != nil } ?? .power
                         session = parsedSession
                         playbackIndex = 0
                         selectedPoint = session?.points.first
@@ -375,7 +416,6 @@ struct ContentView: View {
                     let permissionHint = securityGranted ? "" : "（请重试并允许访问该文件）"
                     parseError = "读取文件失败：" + error.localizedDescription + permissionHint
                     session = nil
-                    rawFitData = nil
                     exportURL = nil
                     exportError = nil
                 }
@@ -395,6 +435,12 @@ struct ContentView: View {
             return point.altitude
         case .grade:
             return point.grade
+        case .cadence:
+            return point.cadence
+        case .distance:
+            return point.distanceMeters.map { $0 / 1000 }
+        case .temperature:
+            return point.temperature
         }
     }
 
@@ -431,32 +477,22 @@ struct ContentView: View {
     private func trimmedSession(from session: WorkoutSession) -> WorkoutSession? {
         let start = trimStart ?? session.startTime
         let end = trimEnd ?? session.endTime
-        guard start < end else { return nil }
-
-        let filtered = session.points.filter { point in
-            point.timestamp >= start && point.timestamp <= end
-        }
-
-        guard !filtered.isEmpty else { return nil }
-
-        return WorkoutSession(
-            fileName: session.fileName,
-            startTime: filtered.first!.timestamp,
-            endTime: filtered.last!.timestamp,
-            points: filtered
-        )
+        return session.trimmed(from: start, through: end)
     }
 
     private func writeFitToTemporaryFile(data: Data, originalFileName: String) throws -> URL {
         let baseName = sanitizeFileBaseName(originalFileName)
         let fileName = baseName.isEmpty ? "trimmed.fit" : "\(baseName)-trimmed.fit"
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName, conformingTo: .data)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
         try data.write(to: url, options: [.atomic])
         return url
     }
 
     private func generateExportFile(from trimmed: WorkoutSession) {
+        isExporting = true
+        isPlaying = false
         Task {
+            defer { isExporting = false }
             do {
                 let data = try await FitExporter.shared.encode(session: trimmed)
                 let url = try writeFitToTemporaryFile(data: data, originalFileName: trimmed.fileName)

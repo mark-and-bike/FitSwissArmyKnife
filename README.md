@@ -2,6 +2,8 @@
 
 一个功能强大的 iOS 应用，用于解析、查看和分析 FIT 格式的运动数据文件。
 
+[FIT 裁剪兼容性说明与回归测试](FIT-Compatibility.md)
+
 ## 📱 项目简介
 
 FIT瑞士军刀是一款专为运动爱好者设计的 iOS 应用，提供完整的 FIT 文件解析、数据可视化和编辑功能。无论是骑行、跑步还是其他运动，你都可以通过这个应用深入了解自己的运动数据。
@@ -19,6 +21,8 @@ FIT瑞士军刀是一款专为运动爱好者设计的 iOS 应用，提供完整
 - **心率** (Heart Rate) - 每分钟心跳数 (bpm)
 - **海拔** (Altitude) - 米 (m)
 - **坡度** (Grade) - 百分比 (%)
+- **踏频、里程、温度**（rpm、km、°C）
+- **GPS** 有效点数，导出保留所选区间的原始坐标
 
 ### 3. 数据可视化
 - 交互式时间线图表
@@ -46,7 +50,7 @@ FIT瑞士军刀是一款专为运动爱好者设计的 iOS 应用，提供完整
 - **图表库**: Swift Charts
 - **FIT 解析**: FITSwiftSDK (Garmin 官方 SDK, 版本 21.192.0)
 - **并发模型**: Swift Concurrency (async/await, Actor)
-- **最低支持**: iOS 16.0+
+- **当前 Xcode 工程部署目标**: iOS 26.2
 
 ## 📁 项目结构
 
@@ -55,7 +59,9 @@ FIT瑞士军刀/
 ├── FIT瑞士军刀/
 │   ├── FIT____App.swift      # 应用入口
 │   ├── ContentView.swift     # 主界面视图
-│   └── FitParser.swift        # FIT 文件解析器
+│   ├── FitParser.swift        # FIT 文件解析器
+│   ├── FitExporter.swift      # 裁剪后的 FIT 编码与汇总
+│   └── WorkoutSession.swift   # 运动记录与区间选择
 ├── Assets.xcassets/          # 应用资源
 └── readme.md                 # 图标替换指南
 ```
